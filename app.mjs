@@ -11,22 +11,26 @@ main().catch(err => console.log(err.message, err.stack)).finally(() => {
 });
 
 async function main() {
-    //1 : Récupère la liste des prospectus
-    const prospectusList = await getProspectusList();
 
-    //2 : Choix du prospectus par l'utilisateur
-    const prospectus = await selectProspectus(prospectusList);
-
-    //3 : Choix du magasin par l'utilisateur
+    //1) Choix du magasin par l'utilisateur
     const choosenStore = await selectStore();
     const storeId = choosenStore.properties.user_properties.signCode;
 
-    //3bis : Vérifie si le prospectus est dispo pour le mangasin sélectionné.
-    const ListeStores = await getStores(prospectus.id);
-    if (!ListeStores.includes(storeId)) {
-        console.log('Prospectus non disponible pour le magasin sélectionné !');
-        return;
+    //2 : Récupère la liste des prospectus
+    const prospectusList = await getProspectusList();
+
+    //3 : Filtre la liste des prospectus pour ne garder que ceux disponibles pour le magasin sélectionné
+    const validProspectusList = [];
+
+    for (const prospectus of prospectusList) {
+        const liststore = await getStores(prospectus.id);
+        if (liststore.includes(storeId)) {
+            validProspectusList.push(prospectus);
+        }
     }
+
+    //4 : Choix du prospectus par l'utilisateur
+    const prospectus = await selectProspectus(validProspectusList);
 
     //4 : Récupération de la liste des pages du prospectus pour le magasin
     const prospectusPages = await getProspectusPagesList(prospectus.id, storeId);
@@ -48,7 +52,6 @@ async function main() {
     //8 : Supression des images
     const pathToClean = path.dirname(pages[0]);
     fs.rmSync(pathToClean, { recursive: true, force: true });
-
 }
 
 /**
